@@ -1,18 +1,23 @@
 import os
 import json
 import re
+import time
 from typing import List, Optional, Any, Dict
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
-from google import genai
+from groq import Groq
 
 
 load_dotenv()
 
 app = FastAPI(title="PullPilot AI Review Service")
 
+
+# -----------------------------
+# Request models
+# -----------------------------
 
 class PRFile(BaseModel):
     filename: str
@@ -30,34 +35,55 @@ class AnalyzeRequest(BaseModel):
     files: List[PRFile]
 
 
-def get_client():
-    api_key = os.getenv("GEMINI_API_KEY")
+# -----------------------------
+# Groq client
+# -----------------------------
 
-    if not api_key or api_key == "PASTE_YOUR_GEMINI_API_KEY_HERE":
+def get_client() -> Groq:
+    api_key = os.getenv("GROQ_API_KEY")
+
+    if not api_key or api_key == "PASTE_YOUR_GROQ_API_KEY_HERE":
         raise HTTPException(
             status_code=400,
-            detail="GEMINI_API_KEY is missing. Add your Gemini API key in ai-service/.env",
+            detail=(
+                "GROQ_API_KEY is missing. "
+                "Add your Groq API key inside ai-service/.env"
+            ),
         )
 
-    return genai.Client(api_key=api_key)
+    return Groq(
+        api_key=api_key,
+        timeout=45.0,
+    )
 
 
-def limit_patch_text(files: List[PRFile], max_chars_per_file: int = 7000) -> str:
+# -----------------------------
+# Prompt helpers
+# -----------------------------
+
+def limit_patch_text(
+    files: List[PRFile],
+    max_chars_per_file: int = 7000,
+    max_total_chars: int = 30000,
+) -> str:
     """
-    Keeps prompt size controlled.
-    Large PR diffs can be very long, so we trim each file patch.
+    Limits patch size so very large pull requests do not create
+    an unnecessarily large AI prompt.
     """
 
     formatted_files = []
+    total_chars = 0
 
     for file in files:
         patch = file.patch or ""
 
         if len(patch) > max_chars_per_file:
-            patch = patch[:max_chars_per_file] + "\n\n[PATCH TRUNCATED DUE TO LENGTH]"
+            patch = (
+                patch[:max_chars_per_file]
+                + "\n\n[PATCH TRUNCATED DUE TO LENGTH]"
+            )
 
-        formatted_files.append(
-            f"""
+        file_text = f"""
 FILE: {file.filename}
 STATUS: {file.status}
 ADDITIONS: {file.additions}
@@ -67,22 +93,45 @@ CHANGES: {file.changes}
 PATCH:
 {patch}
 """
-        )
+
+        remaining_chars = max_total_chars - total_chars
+
+        if remaining_chars <= 0:
+            formatted_files.append(
+                "\n[ADDITIONAL FILES OMITTED DUE TO PROMPT SIZE]"
+            )
+            break
+
+        if len(file_text) > remaining_chars:
+            formatted_files.append(
+                file_text[:remaining_chars]
+                + "\n[CONTENT TRUNCATED DUE TO TOTAL PROMPT SIZE]"
+            )
+            break
+
+        formatted_files.append(file_text)
+        total_chars += len(file_text)
 
     return "\n\n".join(formatted_files)
 
 
 def extract_json_from_text(text: str) -> Dict[str, Any]:
     """
-    Gemini can sometimes return JSON inside markdown code fences.
-    This function extracts valid JSON safely.
+    Extracts valid JSON even when the AI surrounds it with
+    markdown code fences.
     """
 
-    cleaned = text.strip()
+    cleaned = (text or "").strip()
 
-    cleaned = re.sub(r"^```json", "", cleaned, flags=re.IGNORECASE).strip()
-    cleaned = re.sub(r"^```", "", cleaned).strip()
-    cleaned = re.sub(r"```$", "", cleaned).strip()
+    cleaned = re.sub(
+        r"^```json\s*",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    ).strip()
+
+    cleaned = re.sub(r"^```\s*", "", cleaned).strip()
+    cleaned = re.sub(r"\s*```$", "", cleaned).strip()
 
     try:
         return json.loads(cleaned)
@@ -100,19 +149,20 @@ def extract_json_from_text(text: str) -> Dict[str, Any]:
     return {
         "overallScore": 50,
         "riskLevel": "Medium",
-        "summary": "AI response could not be parsed into valid JSON.",
+        "summary": "The AI response could not be parsed as valid JSON.",
         "issues": [
             {
-                "title": "Invalid AI JSON response",
+                "title": "Invalid AI response format",
                 "severity": "Medium",
                 "file": "N/A",
-                "description": cleaned[:500],
-                "suggestion": "Try again or reduce PR diff size.",
+                "description": cleaned[:500] or "The AI returned an empty response.",
+                "suggestion": "Run the analysis again or reduce the PR size.",
             }
         ],
         "fileReviews": [],
         "recommendations": [],
         "testsToAdd": [],
+        "positivePoints": [],
     }
 
 
@@ -122,49 +172,53 @@ def build_review_prompt(data: AnalyzeRequest) -> str:
     return f"""
 You are PullPilot AI, a senior software engineer reviewing a GitHub pull request.
 
-Review this PR carefully and return ONLY valid JSON.
-Do not include markdown.
-Do not include explanation outside JSON.
+Review the changed code carefully.
 
 Repository: {data.repo}
 Pull Request Number: {data.pullNumber}
 Total Changed Files: {data.totalFiles}
 
-Changed Files and Patches:
+Changed files and patches:
+
 {files_text}
 
-Analyze the PR for:
-1. Bugs
-2. Runtime errors
-3. Security risks
-4. Code smells
-5. Performance issues
-6. Missing edge cases
-7. Missing tests
-8. Maintainability problems
-9. Good parts of the PR
+Review the pull request for:
 
-Return output in this exact JSON structure:
+1. Bugs and incorrect logic
+2. Possible runtime errors
+3. Security vulnerabilities
+4. Authentication and authorization problems
+5. Missing input validation
+6. Code smells
+7. Performance problems
+8. Maintainability problems
+9. Missing edge-case handling
+10. Missing tests
+11. Positive aspects of the implementation
+
+Return only one valid JSON object.
+
+Use exactly this structure:
 
 {{
   "overallScore": 0,
-  "riskLevel": "Low | Medium | High",
+  "riskLevel": "Low",
   "summary": "Short overall review summary",
   "issues": [
     {{
       "title": "Issue title",
-      "severity": "Low | Medium | High",
+      "severity": "Low",
       "file": "filename",
-      "description": "What is the problem?",
-      "suggestion": "How to fix it?"
+      "description": "Clear description of the problem",
+      "suggestion": "Practical explanation of how to fix it"
     }}
   ],
   "fileReviews": [
     {{
       "filename": "filename",
-      "status": "modified/added/deleted",
+      "status": "modified",
       "summary": "Short file-level review",
-      "quality": "Good | Needs Improvement | Risky"
+      "quality": "Good"
     }}
   ],
   "recommendations": [
@@ -176,48 +230,150 @@ Return output in this exact JSON structure:
     "Test case suggestion 2"
   ],
   "positivePoints": [
-    "Good thing 1",
-    "Good thing 2"
+    "Positive point 1",
+    "Positive point 2"
   ]
 }}
 
 Rules:
-- overallScore should be between 0 and 100.
-- If the PR is mostly safe, score should be above 75.
-- If there are serious risks, score should be below 60.
-- Keep suggestions practical and developer-friendly.
-- Mention exact filenames when possible.
+
+- overallScore must be a number from 0 to 100.
+- riskLevel must be exactly Low, Medium, or High.
+- severity must be exactly Low, Medium, or High.
+- quality must be exactly Good, Needs Improvement, or Risky.
+- Mention exact filenames wherever possible.
+- Do not invent problems that are not visible in the supplied patch.
+- For a safe pull request, the score should normally be above 75.
+- For serious security or runtime problems, the score should normally be below 60.
+- If no issues are found, return an empty issues array.
+- Return valid JSON only.
+- Do not use markdown code fences.
+- Do not include explanations outside the JSON object.
 """
 
+
+# -----------------------------
+# Routes
+# -----------------------------
 
 @app.get("/")
 def home():
     return {
         "success": True,
-        "message": "PullPilot AI service is running",
+        "message": "PullPilot AI Groq service is running",
+        "provider": "Groq",
+    }
+
+
+@app.get("/health")
+def health():
+    return {
+        "success": True,
+        "status": "healthy",
+        "provider": "Groq",
+        "model": os.getenv(
+            "GROQ_MODEL",
+            "llama-3.3-70b-versatile",
+        ),
+        "apiKeyLoaded": bool(os.getenv("GROQ_API_KEY")),
     }
 
 
 @app.post("/analyze-pr")
 def analyze_pr(data: AnalyzeRequest):
     try:
+        if not data.files:
+            raise HTTPException(
+                status_code=400,
+                detail="The pull request does not contain any changed files.",
+            )
+
         client = get_client()
-        model_name = os.getenv("MODEL_NAME", "gemini-2.5-flash")
+
+        model_name = os.getenv(
+            "GROQ_MODEL",
+            "llama-3.3-70b-versatile",
+        )
 
         prompt = build_review_prompt(data)
 
-        response = client.models.generate_content(
-            model=model_name,
-            contents=prompt,
-        )
+        response = None
+        last_error = None
 
-        ai_text = response.text or ""
+        # Retry temporary rate-limit and service errors.
+        for attempt in range(2):
+            try:
+                print(
+                    f"Groq analysis attempt {attempt + 1}/2 "
+                    f"using {model_name}"
+                )
+
+                response = client.chat.completions.create(
+                    model=model_name,
+                    messages=[
+                        {
+                            "role": "system",
+                            "content": (
+                                "You are an expert code reviewer. "
+                                "Always return valid JSON only."
+                            ),
+                        },
+                        {
+                            "role": "user",
+                            "content": prompt,
+                        },
+                    ],
+                    temperature=0.2,
+                    max_tokens=4000,
+                    response_format={
+                        "type": "json_object",
+                    },
+                )
+
+                print("Groq response received successfully")
+                break
+
+            except Exception as error:
+                last_error = error
+                error_text = str(error)
+
+                print(
+                    f"Groq attempt {attempt + 1} failed: "
+                    f"{repr(error)}"
+                )
+
+                is_temporary_error = any(
+                    code in error_text
+                    for code in ["429", "500", "502", "503", "504"]
+                )
+
+                if is_temporary_error and attempt == 0:
+                    print("Waiting 2 seconds before retry...")
+                    time.sleep(2)
+                    continue
+
+                raise
+
+        if response is None:
+            raise Exception(
+                f"Groq did not return a response: {last_error}"
+            )
+
+        if not response.choices:
+            raise Exception("Groq returned no completion choices.")
+
+        ai_text = response.choices[0].message.content or ""
+
+        if not ai_text.strip():
+            raise Exception("Groq returned an empty response.")
 
         parsed_review = extract_json_from_text(ai_text)
 
         return {
             "success": True,
             "message": "PR analyzed successfully",
+            "provider": "Groq",
+            "model": model_name,
             "repo": data.repo,
             "pullNumber": data.pullNumber,
             "review": parsed_review,
@@ -227,7 +383,37 @@ def analyze_pr(data: AnalyzeRequest):
         raise
 
     except Exception as error:
+        print("Groq AI review error:", repr(error))
+
+        error_message = str(error)
+
+        if "401" in error_message:
+            status_code = 401
+            public_message = (
+                "Invalid Groq API key. Check GROQ_API_KEY "
+                "inside ai-service/.env."
+            )
+
+        elif "429" in error_message:
+            status_code = 429
+            public_message = (
+                "Groq rate limit reached. Wait briefly and try again."
+            )
+
+        elif any(
+            code in error_message
+            for code in ["500", "502", "503", "504"]
+        ):
+            status_code = 503
+            public_message = (
+                "Groq is temporarily unavailable. Please try again."
+            )
+
+        else:
+            status_code = 500
+            public_message = f"AI review failed: {error_message}"
+
         raise HTTPException(
-            status_code=500,
-            detail=f"AI review failed: {str(error)}",
+            status_code=status_code,
+            detail=public_message,
         )

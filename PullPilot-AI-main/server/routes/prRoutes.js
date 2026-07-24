@@ -106,14 +106,20 @@ router.post("/analyze", async (req, res) => {
       review,
     });
   } catch (error) {
-    console.error("PR Analyze Error:", error.message);
+  console.error("PR Analyze Error:", error);
 
-    res.status(500).json({
-      success: false,
-      message: "Failed to analyze pull request",
-      error: error.response?.data || error.message,
-    });
+  if (error.response) {
+    console.error("API status:", error.response.status);
+    console.error("API response:", error.response.data);
   }
+
+  res.status(500).json({
+    success: false,
+    message: "Failed to analyze pull request",
+    error: error.message,
+    details: error.response?.data || null,
+  });
+}
 });
 
 router.get("/history", async (req, res) => {
