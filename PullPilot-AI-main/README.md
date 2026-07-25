@@ -1,399 +1,283 @@
-# PullPilot AI
+PullPilot AI -- AI-Powered GitHub Pull Request Reviewer
 
-PullPilot AI is an AI-powered GitHub Pull Request review agent where users can paste a public GitHub Pull Request URL and get instant AI-generated code review including quality score, risk level, issues, file-wise review, recommendations, missing test cases, and positive points.
 
-It also provides MongoDB-based review history, PDF report download, and GitHub PR comment automation so that AI-generated reviews can be posted directly on GitHub pull requests.
 
-## Features
+📌 Overview
 
-* AI-powered pull request review using Google Gemini API
-* Analyze public GitHub Pull Request URLs
-* Fetch changed files and code diffs using GitHub REST API
-* File-wise code review for modified pull request files
-* PR quality score generation
-* Risk level classification: Low, Medium, High
-* AI-generated issue detection with severity levels
-* Bug, code smell, maintainability, and performance issue detection
-* AI-generated improvement recommendations
-* Missing test case suggestions
-* Positive points of the pull request
-* MongoDB-based review history
-* Recent review history table
-* Download AI-generated PR review as PDF report
-* Post AI-generated review directly as a GitHub PR comment
-* Clean developer-tool inspired responsive UI
-* Separate FastAPI AI service for PR review generation
+PullPilot AI is an AI-powered GitHub Pull Request review platform thatanalyzes public GitHub Pull Requests using Google Gemini AI. It fetcheschanged files through the GitHub REST API, generates an intelligent codereview, stores review history in MongoDB Atlas, exports reports as PDF,and can post AI-generated reviews directly to GitHub Pull Requests.
 
-## Tech Stack
+✨ Features
 
-### Frontend
+AI-powered Pull Request review
 
-* React.js
-* Vite
-* Tailwind CSS
-* Axios
-* Lucide React
-* React Hot Toast
-* jsPDF
+Analyze public GitHub PR URLs
 
-### Backend
+GitHub REST API integration
 
-* Node.js
-* Express.js
-* MongoDB Atlas
-* Mongoose
-* GitHub REST API
-* dotenv
-* CORS
+File-wise code review
 
-### AI Service
+PR Quality Score
 
-* FastAPI
-* Python
-* Uvicorn
-* Google Gemini API
-* python-dotenv
-* google-genai
+Risk Level (Low / Medium / High)
 
-### Deployment
+Bug and Code Smell Detection
 
-* Frontend: Vercel
-* Backend: Render
-* AI Service: Render
-* Database: MongoDB Atlas
+Maintainability & Performance Suggestions
 
-## Live Demo
+Improvement Recommendations
 
-Frontend: https://pull-pilot-ai-jvq3.vercel.app/  
-Backend: https://pullpilot-backend.onrender.com  
-AI Service: https://pullpilot-ai-service.onrender.com
+Missing Test Case Suggestions
 
-## Project Structure
+Positive Highlights
 
-```txt
+MongoDB Review History
+
+PDF Report Download
+
+Post Review to GitHub
+
+Responsive UI
+
+FastAPI AI Microservice
+
+🛠 Tech Stack
+
+Frontend
+
+React.js
+
+Vite
+
+Tailwind CSS
+
+Axios
+
+React Hot Toast
+
+Lucide React
+
+jsPDF
+
+Backend
+
+Node.js
+
+Express.js
+
+MongoDB Atlas
+
+Mongoose
+
+GitHub REST API
+
+dotenv
+
+CORS
+
+AI Service
+
+FastAPI
+
+Python
+
+Uvicorn
+
+Google Gemini API
+
+google-genai
+
+🌐 Live Demo
+
+Frontend
+
+https://pull-pilot-ai-ashen.vercel.app
+
+Backend
+
+https://pullpilot-ai-tizq.onrender.com
+
+AI Service
+
+https://pullpilot-ai-1.onrender.com
+
+📂 Project Structure
+
 PullPilot-AI/
+│
 ├── client/
-│   ├── public/
-│   ├── src/
-│   │   ├── App.jsx
-│   │   ├── main.jsx
-│   │   └── index.css
-│   ├── package.json
-│   ├── tailwind.config.js
-│   └── vite.config.js
-│
 ├── server/
-│   ├── models/
-│   │   └── Review.js
-│   ├── routes/
-│   │   └── prRoutes.js
-│   ├── utils/
-│   │   └── parsePrUrl.js
-│   ├── server.js
-│   └── package.json
-│
 ├── ai-service/
-│   ├── main.py
-│   └── requirements.txt
-│
-├── .gitignore
-└── README.md
-```
+├── README.md
+└── .gitignore
 
-## Installation
+⚙️ Installation
 
-### 1. Clone the repository
+Clone Repository
 
-```bash
-git clone https://github.com/dhruvggaur-26/PullPilot-AI.git
+git clone https://github.com/chinkikasana19-bit/PullPilot-AI.git
 cd PullPilot-AI
-```
 
-## Backend Setup
+Backend
 
-```bash
 cd server
 npm install
 npm run dev
-```
 
-The backend will run on:
+Create .env
 
-```txt
-http://localhost:5000
-```
-
-Create a `.env` file inside the `server` folder:
-
-```env
 PORT=5000
-GITHUB_TOKEN=your_github_personal_access_token_here
-AI_SERVICE_URL=http://localhost:8000
-MONGO_URI=your_mongodb_connection_string_here
-```
+MONGO_URI=your_mongodb_connection_string
+GITHUB_TOKEN=your_github_token
+AI_SERVICE_URL=https://pullpilot-ai-1.onrender.com
 
-For production, use the deployed AI service URL:
+AI Service
 
-```env
-AI_SERVICE_URL=https://pullpilot-ai-service.onrender.com
-```
-
-## AI Service Setup
-
-```bash
 cd ai-service
 python -m venv venv
-venv\Scripts\activate
 pip install -r requirements.txt
 python -m uvicorn main:app --reload --port 8000
-```
 
-The AI service will run on:
+Create .env
 
-```txt
-http://localhost:8000
-```
-
-Create a `.env` file inside the `ai-service` folder:
-
-```env
-GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_API_KEY=your_api_key
 MODEL_NAME=gemini-2.5-flash
-```
 
-## Frontend Setup
+Frontend
 
-```bash
 cd client
 npm install
 npm run dev
-```
 
-The frontend will run on:
+Create .env
 
-```txt
-http://localhost:5173
-```
+VITE_API_BASE_URL=https://pullpilot-ai-tizq.onrender.com
 
-Create a `.env` file inside the `client` folder if needed:
+🚀 Usage
 
-```env
-VITE_API_BASE_URL=http://localhost:5000
-```
+Open the frontend.
 
-For production, use the deployed backend URL:
+Paste a public GitHub Pull Request URL.
 
-```env
-VITE_API_BASE_URL=https://pullpilot-backend.onrender.com
-```
+Click Analyze PR.
 
-## GitHub Token Permissions
-Note: The selected repository should be the same repository where you want PullPilot AI to post PR review comments.
-To post AI-generated review comments directly on GitHub PRs, create a fine-grained GitHub Personal Access Token with the following permissions:
+View:
 
-```txt
-Repository access: Only selected repositories
+Overall Score
 
-Selected repository:
-PullPilot-AI
+Risk Level
 
-Repository permissions:
-Issues          → Read and write
-Pull requests   → Read and write
-Metadata        → Read-only
-Contents        → Read-only
-```
+Summary
 
-Do not push your GitHub token to GitHub. Keep it only inside the local `.env` file.
+Issues
 
-## Usage
+Recommendations
 
-1. Open the frontend in the browser.
-2. Paste a public GitHub Pull Request URL.
-3. Click on the **Analyze PR** button.
-4. PullPilot AI will fetch changed files using GitHub API.
-5. The AI service will generate:
-   * PR quality score
-   * Risk level
-   * Overall summary
-   * Issues found
-   * File-wise review
-   * Recommendations
-   * Missing test cases
-   * Positive points
-6. View saved reviews in the Recent Reviews section.
-7. Download the AI review as a PDF report.
-8. Click **Post to GitHub PR** to post the AI review directly as a GitHub PR comment.
+Missing Tests
 
-## Sample Pull Request URL
+Positive Points
 
-```txt
-https://github.com/dhruvggaur-26/PullPilot-AI/pull/1
-```
+Download the PDF report.
 
-## Sample AI Output
+Post the review directly to GitHub.
 
-```txt
-Overall Score: 85/100
+Review previous analyses from MongoDB history.
 
-Risk Level: Low
+🔌 API Endpoints
 
-Summary:
-This pull request introduces useful functionality with clean structure and minimal risk. The implementation is easy to understand and follows a practical developer workflow.
+Method   Endpoint
 
-Issues Found:
-1. Missing edge case handling in API response
-2. Large frontend component can be split into smaller reusable components
+GET      /POST     /api/pr/filesPOST     /api/pr/analyzeGET      /api/pr/historyGET      /api/pr/history/POST     /api/pr/comment
 
-Recommendations:
-- Add more error handling for failed API requests
-- Split dashboard sections into separate React components
-- Add tests for GitHub API response handling
+🔐 Environment Variables
 
-Tests To Add:
-- Test invalid GitHub PR URL
-- Test missing GitHub token while posting comment
-- Test successful AI review generation
+Server
 
-Positive Points:
-- Clean API flow
-- Useful developer automation feature
-- Practical integration with GitHub PR workflow
-```
-
-## API Endpoints
-
-### Check Backend Status
-
-```txt
-GET /
-```
-
-### Fetch PR Files
-
-```txt
-POST /api/pr/files
-```
-
-Request body:
-
-```json
-{
-  "prUrl": "https://github.com/owner/repo/pull/1"
-}
-```
-
-### Analyze Pull Request
-
-```txt
-POST /api/pr/analyze
-```
-
-Request body:
-
-```json
-{
-  "prUrl": "https://github.com/owner/repo/pull/1"
-}
-```
-
-### Fetch Review History
-
-```txt
-GET /api/pr/history
-```
-
-### Fetch Single Review
-
-```txt
-GET /api/pr/history/:id
-```
-
-### Post Review Comment to GitHub PR
-
-```txt
-POST /api/pr/comment
-```
-
-Request body:
-
-```json
-{
-  "prUrl": "https://github.com/owner/repo/pull/1",
-  "review": {
-    "overallScore": 90,
-    "riskLevel": "Low",
-    "summary": "AI-generated review summary",
-    "issues": [],
-    "recommendations": [],
-    "testsToAdd": [],
-    "positivePoints": []
-  }
-}
-```
-
-## Environment Variables
-
-Do not push `.env` files to GitHub.
-
-### Server
-
-```env
 PORT=5000
-GITHUB_TOKEN=your_github_personal_access_token_here
-AI_SERVICE_URL=https://pullpilot-ai-service.onrender.com
-MONGO_URI=your_mongodb_connection_string_here
-```
+MONGO_URI=your_connection_string
+GITHUB_TOKEN=your_token
+AI_SERVICE_URL=https://pullpilot-ai-1.onrender.com
 
-### AI Service
+Client
 
-```env
-GEMINI_API_KEY=your_gemini_api_key_here
+VITE_API_BASE_URL=https://pullpilot-ai-tizq.onrender.com
+
+AI Service
+
+GEMINI_API_KEY=your_key
 MODEL_NAME=gemini-2.5-flash
-```
 
-### Client
+🏗 Deployment
 
-```env
-VITE_API_BASE_URL=https://pullpilot-backend.onrender.com
-```
+Frontend → Vercel
 
-## Current Limitations
+Backend → Render
 
-* The platform currently supports GitHub pull request URLs only.
-* Private repository support depends on GitHub token permissions.
-* Inline line-by-line GitHub review comments are not implemented yet.
-* Authentication is not implemented.
-* Team-based review workspaces are not implemented.
-* Unit testing and CI/CD workflows can be added in future versions.
+AI Service → Render
 
-## Future Improvements
+Database → MongoDB Atlas
 
-* Add user authentication
-* Add GitHub OAuth login
-* Add support for private repositories
-* Add inline line-level PR review comments
-* Add team-based review dashboards
-* Add repository-wise analytics
-* Add support for GitHub Webhooks
-* Add CI/CD integration
-* Add Docker support
-* Add Slack/Jira integration for review notifications
-* Add automated duplicate issue detection
-* Add test coverage and GitHub Actions workflow
+Architecture:
 
-## Key Highlights
+Frontend (Vercel)
+        │
+        ▼
+https://pull-pilot-ai-ashen.vercel.app
+        │
+        ▼
+Backend (Render)
+https://pullpilot-ai-tizq.onrender.com
+        │
+        ├──► MongoDB Atlas
+        ▼
+AI Service (Render)
+https://pullpilot-ai-1.onrender.com
 
-* Built a real developer workflow automation tool
-* Uses GitHub REST API to fetch pull request diffs
-* Uses Gemini API for structured AI-powered code review
-* Stores review history in MongoDB
-* Exports AI reviews as PDF reports
-* Posts AI-generated review comments directly on GitHub PRs
-* Uses a separate FastAPI AI microservice with Node.js backend
+⚠️ Limitations
 
-## Author
+Supports GitHub Pull Requests only
 
-Dhruv Gaur
+Private repositories require proper GitHub token permissions
 
-GitHub: [dhruvggaur-26](https://github.com/dhruvggaur-26)
+GitHub OAuth not implemented
+
+Inline review comments not supported
+
+No CI/CD integration yet
+
+🔮 Future Improvements
+
+GitHub OAuth
+
+Authentication
+
+Private Repository Support
+
+GitHub Webhooks
+
+GitHub Actions
+
+Docker
+
+Slack Integration
+
+Jira Integration
+
+Repository Analytics
+
+Team Dashboards
+
+Inline Review Comments
+
+AI Rule Customization
+
+👩‍💻 Author
+
+Chinki Kasana
+
+GitHub: https://github.com/chinkikasana19-bit
+
+📄 License
+
+This project is licensed under the MIT License.
+
+⭐ If you like this project, consider giving it a star on GitHub!
